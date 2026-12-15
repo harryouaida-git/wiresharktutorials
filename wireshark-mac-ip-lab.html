@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Practise Wireshark display filters and trace an IPv4 packet across a router.">
+<title>Find a Device by MAC and IP Address | CYB60004</title>
+<style>
+:root{color-scheme:dark;--bg:#0d151a;--surface:#142127;--panel:#182831;--line:#344952;--ink:#f4f7f4;--muted:#b2c4ca;--mint:#a8f1c8;--code:#bcf4d5}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 "Inter",system-ui,sans-serif}
+a{color:var(--mint);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+button,input{font:inherit}
+button,a,input,summary{outline-offset:4px}
+:focus-visible{outline:2px solid #ffd586}
+.wrap{width:min(1180px,calc(100% - 3rem));margin-inline:auto}
+header,footer{border-block-end:1px solid var(--line);background:#101b21}
+.mast,.foot,.brand,nav,.actions,.presets{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.mast,.foot{justify-content:space-between;padding-block:1rem}
+.brand{font-weight:750;gap:.75rem;line-height:1.3}
+.brand small{display:block;color:var(--muted);font-size:.875rem;font-weight:500}
+.mark{display:flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;gap:3px;background:var(--mint);border-radius:9px}
+.mark i{display:block;background:#15332a;width:4px;border-radius:2px;height:9px}
+.mark i:nth-child(2){height:21px}.mark i:nth-child(3){height:15px}
+nav a,.foot a{font-size:.9rem;color:var(--muted);text-decoration:none}
+.hero{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:3rem;padding-block:4.5rem 3.75rem}
+.eyebrow{color:var(--mint);font-size:.875rem;letter-spacing:.15em;font-weight:760;margin:0 0 .8rem}
+h1,h2,h3,p{margin-top:0} h1,h2,h3{line-height:1.1}
+h1{font-size:clamp(2.5rem,5.2vw,4.5rem);letter-spacing:-.058em;margin-bottom:1.2rem}
+h2{font-size:clamp(1.75rem,3vw,2.55rem);letter-spacing:-.035em;margin-bottom:.55rem}
+h3{font-size:1.15rem;margin-bottom:.7rem}
+.lede{font-size:1.13rem;max-width:55ch;color:var(--muted);margin-bottom:1.5rem}
+button,.primary,.secondary{border:1px solid var(--line);background:#1e303a;color:var(--ink);border-radius:7px;padding:.52rem .9rem;text-decoration:none;cursor:pointer}
+button:hover,.secondary:hover{background:#2b434d}.primary{background:var(--mint);color:#122d23;border-color:transparent;font-weight:750}.primary:hover{background:#caf9df}
+.route{margin:0;padding:1.25rem 1.4rem;background:linear-gradient(150deg,#1b3235,#142128 70%);border:1px solid var(--line);border-radius:13px}
+.route figcaption{font-weight:740;margin-bottom:.9rem}
+.node{display:flex;align-items:center;gap:.8rem;background:#0e1b22;border:1px solid var(--line);border-radius:8px;padding:.55rem .8rem}
+.port{width:11px;height:11px;border-radius:50%;border:2px solid var(--mint);flex:none}.gateway .port{border-radius:2px;transform:rotate(45deg)}
+.node code{display:block;color:var(--muted);font-size:.86rem}
+.segment{display:block;border-left:1px dashed #6d9591;margin-left:1.17rem;padding:.19rem .9rem;color:var(--muted);font-size:.875rem}
+.section-head p,.steps p,.knowledge p{color:var(--muted)}
+.workspace,.knowledge,.worked{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.filter{padding:1rem 1.2rem;border-bottom:1px solid var(--line)}
+.filter label{display:block;margin-bottom:.35rem;font-weight:700}
+#filter-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem}
+#filter{background:#0b171d;color:var(--code);border:1px solid #5b737e;border-radius:6px;padding:.54rem .7rem;font-family:ui-monospace,monospace;min-width:0}
+.presets{gap:.45rem;margin-top:.7rem}.presets button{padding:.24rem .55rem;font-size:.875rem}
+#status{font-size:.875rem;margin:.6rem 0 0;color:var(--muted);min-height:1.4em}
+.inspection{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:.9rem}
+th,td{padding:.55rem .62rem;border-bottom:1px solid var(--line)}th{background:#192a32;color:var(--muted)}
+tr:has([aria-pressed="true"]){background:#203b37}
+td button{padding:.13rem .46rem;font-size:.875rem;min-width:2rem}
+td button[aria-pressed="true"]{background:var(--mint);color:#122d23;font-weight:bold}
+.details{padding:1rem;border-left:1px solid var(--line);min-width:0}
+.details details{font-size:.9rem;border-top:1px solid var(--line);padding:.4rem 0}
+summary{cursor:pointer;font-weight:700}
+dl{display:grid;grid-template-columns:1fr auto;gap:.2rem .6rem;margin:.35rem 0}
+dt{color:var(--muted)}dd{margin:0;font-size:.82rem;color:var(--code);font-family:ui-monospace,monospace}
+#wireshark,#check{margin-top:3.5rem}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.steps article{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:1.1rem}
+.step{color:var(--mint);font:700 .9rem ui-monospace,monospace;display:inline-block;margin-bottom:.55rem}
+code{font-family:ui-monospace,monospace;color:var(--code)}
+.steps code{display:block;font-size:.875rem;background:#0e191f;padding:.33rem .5rem;margin-top:.35rem;border-radius:4px;overflow-wrap:anywhere}
+.worked{margin-top:1rem;padding:.8rem 1.1rem}.worked p{margin:.8rem 0 0;color:var(--muted)}
+.knowledge{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;padding:1.4rem;margin-bottom:3rem}
+fieldset{margin:0 0 .65rem;border:0;padding:0}
+fieldset label{display:block;padding:.28rem 0}
+input[type=radio]{accent-color:var(--mint)}
+#feedback{margin:.45rem 0 0}
+footer{border-block-start:1px solid var(--line);border-block-end:0;color:var(--muted)}
+.foot div{display:flex;flex-wrap:wrap;gap:1rem}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip:focus{position:absolute;top:5px;left:5px;background:#16262b;padding:.5rem;z-index:3}
+@media(max-width:900px){.inspection{grid-template-columns:1fr}.details{border-left:0;border-top:1px solid var(--line)}dl{grid-template-columns:minmax(7rem,auto) 1fr}}
+@media(max-width:660px){.wrap{width:calc(100% - 1.5rem)}.hero,.steps,.knowledge{grid-template-columns:1fr}.hero{padding-block:2.6rem;gap:1.5rem}.mast{gap:.75rem}nav{gap:.8rem}#filter-form{grid-template-columns:auto auto 1fr}#filter{grid-column:1/-1}.knowledge{gap:.5rem}}
+</style>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to lab</a>
+<header><div class="wrap mast"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>CYB60004 <small>Networks and Cybersecurity Frameworks</small></span></div><nav aria-label="Lab sections"><a href="#explore">Explore packets</a><a href="#wireshark">Wireshark exercise</a><a href="#check">Knowledge check</a></nav></div></header>
+<main id="main" class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><p class="eyebrow">WIRESHARK LAB</p><h1 id="title">Find a Device by<br> MAC and IP Address</h1><p class="lede">Trace a packet across a router. Use Wireshark display filters to find both directions of a conversation and identify the sender and receiver at each layer.</p><div class="actions"><a class="primary" href="#explore">Explore the capture</a><a class="secondary" href="data:application/vnd.tcpdump.pcap;base64,1MOyoQIABAAAAAAAAAAAAP//AAABAAAAAKUYagAAAABKAAAASgAAAAIAAAAAAQIAAAAAFQgARQAAPDFRAABAAV0ZwAACD8YzZBQIAEpwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRhAKUYasgAAABKAAAASgAAAAIAAAABIAIAAAABAQgARQAAPDFRAAA/AV4ZwAACD8YzZBQIAEpwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRhAKUYatwFAABKAAAASgAAAAIAAAABAQIAAAABIAgARQAAPHKCAABAARvoxjNkFMAAAg8AAFJwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRhAKUYaqQGAABKAAAASgAAAAIAAAAAFQIAAAAAAQgARQAAPHKCAAA/ARzoxjNkFMAAAg8AAFJwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRh" download="mac-ip-router.pcap">Download practice capture</a></div></div>
+<figure class="route"><figcaption>Packet path</figcaption>
+<div class="node"><span class="port"></span><div><strong>Student PC</strong><code>192.0.2.15</code></div></div>
+<span class="segment">Student LAN</span>
+<div class="node gateway"><span class="port"></span><div><strong>Router</strong><code>192.0.2.1 · 198.51.100.1</code></div></div>
+<span class="segment">Server LAN</span>
+<div class="node"><span class="port"></span><div><strong>Practice server</strong><code>198.51.100.20</code></div></div>
+</figure>
+</section>
+<section id="explore" aria-labelledby="explore-title">
+<div class="section-head"><h2 id="explore-title">Explore the packets</h2><p>Select a display filter, then open a frame to inspect its headers. The capture contains both sides of the router.</p></div>
+<div class="workspace">
+<div class="filter">
+<label for="filter">Display filter</label>
+<form id="filter-form"><input id="filter" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Try eth.addr == 02:00:00:00:00:15"><button type="submit" class="primary">Apply</button><button type="button" id="reset">Clear</button></form>
+<div class="presets" aria-label="Examples">
+<button type="button" data-filter="eth.addr == 02:00:00:00:00:15">MAC · both ways</button>
+<button type="button" data-filter="ip.addr == 192.0.2.15">IPv4 · both ways</button>
+<button type="button" data-filter="eth.src == 02:00:00:00:00:15">MAC · source</button>
+<button type="button" data-filter="ip.dst == 192.0.2.15">IPv4 · destination</button>
+</div>
+<p id="status" role="status"></p>
+</div>
+<div class="inspection">
+<div class="packets"><div class="scroll"><table><caption class="sr">Matching practice capture frames</caption><thead><tr><th scope="col">Frame</th><th scope="col">Capture point</th><th scope="col">Source IP</th><th scope="col">Destination IP</th><th scope="col">Info</th></tr></thead><tbody id="frames"></tbody></table></div></div>
+<div class="details"><h3 id="frame-title">Packet details</h3>
+<div id="headers" hidden>
+<details open><summary>Ethernet II</summary><dl><dt>Source MAC</dt><dd id="eth-source"></dd><dt>Destination MAC</dt><dd id="eth-destination"></dd></dl></details>
+<details open><summary>Internet Protocol Version 4</summary><dl><dt>Source IPv4</dt><dd id="ip-source"></dd><dt>Destination IPv4</dt><dd id="ip-destination"></dd><dt>Time to live</dt><dd id="ttl"></dd></dl></details>
+</div></div>
+</div></div>
+<noscript><p>The interactive explorer requires JavaScript. You can still download the capture and complete the Wireshark exercise below.</p></noscript>
+</section>
+<section id="wireshark" aria-labelledby="wireshark-title">
+<div class="section-head"><h2 id="wireshark-title">Try it in Wireshark</h2><p>Open the synthetic <a href="data:application/vnd.tcpdump.pcap;base64,1MOyoQIABAAAAAAAAAAAAP//AAABAAAAAKUYagAAAABKAAAASgAAAAIAAAAAAQIAAAAAFQgARQAAPDFRAABAAV0ZwAACD8YzZBQIAEpwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRhAKUYasgAAABKAAAASgAAAAIAAAABIAIAAAABAQgARQAAPDFRAAA/AV4ZwAACD8YzZBQIAEpwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRhAKUYatwFAABKAAAASgAAAAIAAAABAQIAAAABIAgARQAAPHKCAABAARvoxjNkFMAAAg8AAFJwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRhAKUYaqQGAABKAAAASgAAAAIAAAAAFQIAAAAAAQgARQAAPHKCAAA/ARzoxjNkFMAAAg8AAFJwYAQAAUNZQjYwMDA0IFdpcmVzaGFyayBwcmFjdGljZSBkYXRh" download="mac-ip-router.pcap">practice capture</a> with <strong>File → Open</strong>. Use the display filter bar above the packet list.</p></div>
+<div class="steps">
+<article><span class="step">01</span><h3>Read the headers</h3><p>Select frame 1. In Packet Details, expand <strong>Ethernet II</strong> and <strong>Internet Protocol Version 4</strong>. Record the source and destination from each header.</p></article>
+<article><span class="step">02</span><h3>Filter both directions</h3><p>Apply each filter separately. Record which frame numbers appear and which capture point each frame represents.</p><code>eth.addr == 02:00:00:00:00:15</code><code>ip.addr == 192.0.2.15</code></article>
+<article><span class="step">03</span><h3>Isolate a direction</h3><p>Apply these filters individually. Explain what source and destination mean for each header.</p><code>eth.src == 02:00:00:00:00:15</code><code>eth.dst == 02:00:00:00:00:15</code><code>ip.src == 192.0.2.15</code><code>ip.dst == 192.0.2.15</code></article>
+<article><span class="step">04</span><h3>Compare across the router</h3><p>Clear the display filter. Compare frames <strong>1 and 2</strong>, the same ICMP Echo Request on two links. Compare both address pairs and the IPv4 TTL. Then repeat for reply frames <strong>3 and 4</strong>.</p></article>
+</div>
+<details class="worked"><summary>Check your frame numbers and observations</summary>
+<p>The PC’s MAC filter matches <strong>1 and 4</strong>. The PC’s IPv4 filter matches <strong>1–4</strong>. The directional filters above show frame <strong>1</strong>, frame <strong>4</strong>, frames <strong>1 and 2</strong>, and frames <strong>3 and 4</strong>, respectively.</p>
+<p>In frame 1, the PC sends the Ethernet frame to the router’s student-facing interface. In frame 2, the router sends a new Ethernet frame from its server-facing interface to the server. Both frames carry IPv4 traffic from <code>192.0.2.15</code> to <code>198.51.100.20</code> because this example uses routing without NAT. TTL changes from 64 to 63.</p>
+<p>The reply reverses the IP endpoints. Frame 3 goes from the server’s MAC to the router’s server-facing MAC. Frame 4 goes from the router’s student-facing MAC to the PC’s MAC. TTL again changes from 64 to 63.</p>
+</details>
+</section>
+<section id="check" aria-labelledby="check-title" class="knowledge">
+<div><p class="eyebrow">KNOWLEDGE CHECK</p><h2 id="check-title">Which address belongs to the next hop?</h2><p>In frame 1, the student PC sends an Echo Request to the practice server on a different LAN. Which device owns the destination MAC?</p></div>
+<form id="quiz">
+<fieldset><legend class="sr">Choose the owner of the destination MAC</legend>
+<label><input type="radio" name="answer" value="pc" required> The student PC</label>
+<label><input type="radio" name="answer" value="router"> The router’s student-facing interface</label>
+<label><input type="radio" name="answer" value="server"> The practice server</label>
+</fieldset><button class="primary" type="submit">Check answer</button><p id="feedback" role="status"></p>
+</form>
+</section>
+</main>
+<footer><div class="wrap foot"><span>CYB60004 · Wireshark practice</span><div><a href="https://www.wireshark.org/docs/dfref/e/eth.html">Ethernet field reference</a><a href="https://www.wireshark.org/docs/dfref/i/ip.html">IPv4 field reference</a></div></div></footer>
+<script>
+"use strict";
+const pc = {ip:"192.0.2.15", mac:"02:00:00:00:00:15"};
+const routerLeft = {mac:"02:00:00:00:00:01"};
+const routerRight = {mac:"02:00:00:00:01:01"};
+const server = {ip:"198.51.100.20", mac:"02:00:00:00:01:20"};
+const frames = [
+  {id:1, lan:"Student LAN", info:"Echo request", srcMac:pc.mac, dstMac:routerLeft.mac, srcIp:pc.ip, dstIp:server.ip, ttl:64},
+  {id:2, lan:"Server LAN", info:"Echo request", srcMac:routerRight.mac, dstMac:server.mac, srcIp:pc.ip, dstIp:server.ip, ttl:63},
+  {id:3, lan:"Server LAN", info:"Echo reply", srcMac:server.mac, dstMac:routerRight.mac, srcIp:server.ip, dstIp:pc.ip, ttl:64},
+  {id:4, lan:"Student LAN", info:"Echo reply", srcMac:routerLeft.mac, dstMac:pc.mac, srcIp:server.ip, dstIp:pc.ip, ttl:63}
+];
+const fields = {
+  "eth.addr":["srcMac","dstMac"],"eth.src":["srcMac"],"eth.dst":["dstMac"],
+  "ip.addr":["srcIp","dstIp"],"ip.src":["srcIp"],"ip.dst":["dstIp"]
+};
+const input = document.querySelector("#filter");
+const status = document.querySelector("#status");
+const list = document.querySelector("#frames");
+let selected;
+
+function selectFrame(frame) {
+  selected = frame?.id;
+  document.querySelector("#headers").hidden = !frame;
+  document.querySelector("#frame-title").textContent = frame ? "Frame " + frame.id + " details" : "No frame selected";
+  if (frame) {
+    for (const [element, property] of Object.entries({
+      "eth-source":"srcMac","eth-destination":"dstMac","ip-source":"srcIp","ip-destination":"dstIp","ttl":"ttl"
+    })) {
+      document.getElementById(element).textContent = frame[property];
+    }
+  }
+  for (const button of list.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.id === String(selected)));
+  }
+}
+
+function render(matches) {
+  list.replaceChildren();
+  for (const frame of matches) {
+    const row = list.insertRow();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = frame.id;
+    button.dataset.id = frame.id;
+    button.setAttribute("aria-label", "Inspect frame " + frame.id);
+    button.addEventListener("click", () => selectFrame(frame));
+    row.insertCell().append(button);
+    for (const key of ["lan","srcIp","dstIp","info"]) {
+      row.insertCell().textContent = frame[key];
+    }
+  }
+  selectFrame(matches.find(frame => frame.id === selected) ?? matches[0]);
+  status.textContent = matches.length + " of " + frames.length + " frames shown.";
+}
+
+function filterFrames() {
+  const filter = input.value.trim();
+  if (!filter) {
+    input.removeAttribute("aria-invalid");
+    render(frames);
+    return;
+  }
+  const parts = /^(eth|ip)\.(addr|src|dst)\s*==\s*(\S+)$/i.exec(filter);
+  const address = parts?.[3].toLowerCase();
+  const isMac = parts?.[1].toLowerCase() === "eth";
+  const valid = address && (isMac
+    ? /^([\da-f]{2}:){5}[\da-f]{2}$/.test(address)
+    : /^(\d{1,3}\.){3}\d{1,3}$/.test(address) && address.split(".").every(octet => Number(octet) <= 255));
+  if (!valid) {
+    input.setAttribute("aria-invalid", "true");
+    status.textContent = "Use a single MAC or IPv4 equality filter in this explorer. The frame list still shows the previous results.";
+    return;
+  }
+  input.removeAttribute("aria-invalid");
+  const field = parts[1].toLowerCase() + "." + parts[2].toLowerCase();
+  render(frames.filter(frame => fields[field].some(key => frame[key] === address)));
+}
+
+input.setAttribute("aria-describedby","status");
+document.querySelector("#filter-form").addEventListener("submit", event => {
+  event.preventDefault();
+  filterFrames();
+});
+document.querySelector("#reset").addEventListener("click", () => {
+  input.value = "";
+  filterFrames();
+  input.focus();
+});
+for (const button of document.querySelectorAll("[data-filter]")) {
+  button.addEventListener("click", () => {
+    input.value = button.dataset.filter;
+    filterFrames();
+  });
+}
+document.querySelector("#quiz").addEventListener("submit", event => {
+  event.preventDefault();
+  const answer = new FormData(event.currentTarget).get("answer");
+  document.querySelector("#feedback").textContent = answer === "router"
+    ? "Correct. The router receives the Ethernet frame on the student LAN. The IPv4 destination is still the practice server."
+    : "Try again. In frame 1, look for the device that receives the Ethernet frame on the student LAN.";
+});
+render(frames);
+</script>
+</body>
+</html>

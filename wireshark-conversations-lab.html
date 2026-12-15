@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A CYB60004 Wireshark practice lab on endpoints, conversations, and protocol display filters.">
+<title>Find Who Is Talking to Whom | CYB60004</title>
+<style>
+:root{color-scheme:dark;--bg:#0c171e;--panel:#13242e;--bar:#1b313c;--border:#38535f;--text:#f3f7f8;--muted:#b7c9d0;--accent:#8af0cf;--accent-ink:#092c24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+.wrap{width:min(1160px,calc(100% - 2.5rem));margin-inline:auto}
+a{color:var(--accent);text-underline-offset:.18em}a:hover{text-decoration-thickness:2px}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid #ffe087;outline-offset:3px}
+.header{border-bottom:1px solid var(--border);background:#10202a}
+.header .wrap,nav,.actions,.switch,.presets,.filter-bar,.footer .wrap{display:flex;flex-wrap:wrap;gap:.7rem 1.1rem;align-items:center}
+.header .wrap,.footer .wrap{justify-content:space-between;padding-block:1rem}
+.brand{font-weight:800;color:var(--text)}.brand span{display:inline-block;margin-left:.55rem;color:var(--muted);font-weight:500;font-size:.875rem}
+nav a,.footer a{color:var(--muted);font-size:.9rem;text-decoration:none}
+.hero{display:grid;grid-template-columns:1.4fr 1fr;gap:3rem;align-items:center;padding-block:4.15rem 3.2rem}
+.eyebrow{color:var(--accent);font-size:.875rem;font-weight:800;letter-spacing:.13em;margin:0 0 .7rem}
+h1,h2,h3,p{margin-top:0}h1,h2,h3{line-height:1.13}h1{font-size:clamp(2.55rem,6vw,4.7rem);letter-spacing:-.06em;margin-bottom:1rem}
+h2{font-size:clamp(1.7rem,3.6vw,2.5rem);letter-spacing:-.035em;margin-bottom:.5rem}h3{font-size:1.15rem;margin-bottom:.55rem}
+.lede{color:var(--muted);font-size:1.12rem;max-width:52ch;margin-bottom:1.2rem}
+.primary,.secondary,button{display:inline-block;padding:.53rem .8rem;border:1px solid var(--border);border-radius:.42rem;background:var(--bar);color:var(--text);text-decoration:none}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:750}
+button:hover,.secondary:hover{background:#294653}.primary:hover{background:#b4f9e3}
+.map{margin:0;border:1px solid var(--border);border-radius:.85rem;padding:1.1rem 1.3rem;background:linear-gradient(135deg,#193b40,#13242e 75%)}
+.map figcaption{font-weight:800;margin-bottom:.8rem}
+.links{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.links li{border:1px solid var(--border);border-radius:.45rem;background:#101e28;padding:.52rem .65rem}
+.links strong{display:block;font-size:.875rem;color:var(--muted)}.links code{font-size:.85rem}
+section>p,.steps p,.check p{color:var(--muted)}
+.card{border:1px solid var(--border);border-radius:.8rem;background:var(--panel)}
+.controls,.table-area,.foot-note{padding:1rem}
+.controls{border-bottom:1px solid var(--border)}
+.filter-bar{align-items:stretch;gap:.5rem;margin:.35rem 0 .65rem}
+#filter{flex:1;min-width:12ch;padding:.52rem .65rem;border:1px solid #688490;border-radius:.4rem;color:var(--accent);background:#0b171e;font-family:ui-monospace,monospace}
+.presets{gap:.4rem}.presets button{font-size:.875rem;padding:.32rem .55rem}
+#status{margin:.6rem 0 0;color:var(--muted);font-size:.875rem}
+.switch{gap:.45rem;margin-bottom:.7rem}
+.switch button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:750}
+.scroll{overflow:auto;border:1px solid var(--border);border-radius:.45rem}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:.9rem}
+th,td{padding:.53rem .62rem;border-bottom:1px solid var(--border)}th{background:var(--bar);color:var(--muted)}tbody tr:last-child td{border-bottom:0}
+code{color:var(--accent);font-family:ui-monospace,monospace}
+#exercise,#check{margin-top:3rem}.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.steps article,.check,.answers{padding:1rem}.steps code{display:block;background:#0c171e;padding:.35rem .42rem;margin-block:.4rem;border-radius:.35rem;overflow-wrap:anywhere;font-size:.875rem}
+.answers{margin-top:1rem}summary{cursor:pointer;font-weight:750}
+.answers p{margin:.7rem 0 0}
+.check{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;margin-bottom:3rem}
+fieldset{margin:0 0 .7rem;padding:0;border:0}fieldset label{display:block;padding:.2rem 0}input[type=radio]{accent-color:var(--accent)}
+#feedback{margin:.6rem 0 0}
+.footer{border-top:1px solid var(--border)}.footer .wrap{justify-content:flex-start}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip:focus{position:absolute;top:.3rem;left:.3rem;padding:.4rem;background:#16323b;z-index:2}
+@media(max-width:720px){.wrap{width:calc(100% - 1.5rem)}.hero,.steps,.check{grid-template-columns:1fr}.hero{gap:1.5rem;padding-block:2.4rem}.brand span{display:block;margin-left:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to lab</a>
+<header class="header"><div class="wrap"><div class="brand">CYB60004 <span>Networks and Cybersecurity Frameworks</span></div><nav aria-label="Lab sections"><a href="#explore">Capture explorer</a><a href="#exercise">Wireshark exercise</a><a href="#check">Knowledge check</a></nav></div></header>
+<main id="main" class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><p class="eyebrow">WIRESHARK LAB</p><h1 id="title">Find Who Is Talking to Whom</h1><p class="lede">Identify hosts, find the pairs exchanging traffic, then narrow a conversation to the protocol you need to inspect.</p><div class="actions"><a class="primary" href="#explore">Explore the capture</a><a class="secondary" href="data:application/vnd.tcpdump.pcap;base64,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" download="who-is-talking.pcap">Download practice capture</a></div></div>
+<figure class="map"><figcaption>Traffic in this practice capture</figcaption><ul class="links">
+<li><strong>FTP, HTTP and ICMP</strong><code>192.0.2.15 ↔ 192.0.2.20</code></li>
+<li><strong>DNS</strong><code>192.0.2.15 ↔ 192.0.2.53</code></li>
+<li><strong>HTTP</strong><code>192.0.2.30 ↔ 192.0.2.20</code></li>
+</ul></figure>
+</section>
+<section id="explore">
+<h2>Capture explorer</h2><p>Switch views to see individual hosts, pairs of hosts or matching packets. The explorer applies the selected filter to all three views.</p>
+<div class="card">
+<div class="controls">
+<label for="filter"><strong>Display filter</strong></label>
+<form class="filter-bar" id="filter-form"><input id="filter" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="status" placeholder="Try ip.addr == 192.0.2.15"><button class="primary">Apply</button><button id="clear" type="button">Clear</button></form>
+<div class="presets" aria-label="Filter examples">
+<button type="button" data-rule="pair">Host pair</button><button type="button" data-rule="tcp">Pair + TCP</button><button type="button" data-rule="ftp">Pair + FTP</button>
+</div><p id="status" role="status"></p>
+</div>
+<div class="table-area">
+<div class="switch" role="group" aria-label="Capture view">
+<button type="button" data-view="endpoints" aria-pressed="true">Endpoints</button><button type="button" data-view="conversations" aria-pressed="false">Conversations</button><button type="button" data-view="packets" aria-pressed="false">Packets</button>
+</div>
+<div class="scroll" tabindex="0" aria-label="Capture results"><table><caption id="caption" class="sr">Summary of endpoints</caption><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+</div>
+</div>
+<noscript><p>Enable JavaScript to use the explorer, or download the capture and follow the Wireshark exercise.</p></noscript>
+</section>
+<section id="exercise">
+<h2>Try it in Wireshark</h2><p>Open the synthetic <a href="data:application/vnd.tcpdump.pcap;base64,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" download="who-is-talking.pcap">practice capture</a> with <strong>File → Open</strong>. Start with the display filter bar empty.</p>
+<div class="steps">
+<article class="card"><h3>Identify the hosts</h3><p>Open <strong>Statistics → Endpoints</strong> and select <strong>IPv4</strong>. Each row represents one IP address. Record the addresses and sort by <strong>Packets</strong> to find the busiest endpoint.</p></article>
+<article class="card"><h3>Find the pairs</h3><p>Open <strong>Statistics → Conversations</strong> and select <strong>IPv4</strong>. Each row combines traffic in both directions for one pair. Find <code>192.0.2.15</code> and <code>192.0.2.20</code>, then compare their IPv4 summary with the <strong>TCP</strong> view, which distinguishes connections using port numbers.</p></article>
+<article class="card"><h3>Isolate the host pair</h3><p>Close the Statistics window and apply this display filter. Both addresses must appear in each matching packet, so requests and replies stay visible.</p><code>ip.addr == 192.0.2.15 &amp;&amp; ip.addr == 192.0.2.20</code></article>
+<article class="card"><h3>Focus on TCP or FTP</h3><p>Apply each filter in turn. Compare the displayed frame numbers. To apply the same filter to your Statistics view, select <strong>Limit to display filter</strong> in that window.</p><code>ip.addr == 192.0.2.15 &amp;&amp; ip.addr == 192.0.2.20 &amp;&amp; tcp</code><code>ip.addr == 192.0.2.15 &amp;&amp; ip.addr == 192.0.2.20 &amp;&amp; ftp</code></article>
+</div>
+<details class="answers card"><summary>Check your observations</summary>
+<p>There are <strong>4 IPv4 endpoints</strong> and <strong>3 IPv4 conversations</strong>. <code>192.0.2.20</code> is the busiest endpoint, appearing in 20 of the 22 frames.</p>
+<p>The host-pair filter shows <strong>14 frames</strong> (1–14). Adding TCP leaves <strong>12 frames</strong> (1–12), excluding the two ICMP packets. Adding FTP to the host-pair filter leaves <strong>2 frames</strong> (4 and 5), the FTP NOOP request and its reply. The FTP control connection’s handshake and pure ACKs are TCP frames without an FTP message.</p>
+</details>
+</section>
+<section id="check" class="card check">
+<div><p class="eyebrow">KNOWLEDGE CHECK</p><h2>Which view shows the pairs?</h2><p>You know the IP address of a workstation and want to see which hosts it exchanged traffic with. Which statistics view gives you one row per IPv4 pair?</p></div>
+<form id="quiz"><fieldset><legend class="sr">Choose a statistics view</legend>
+<label><input type="radio" name="answer" value="endpoints" required> IPv4 Endpoints</label>
+<label><input type="radio" name="answer" value="conversations"> IPv4 Conversations</label>
+<label><input type="radio" name="answer" value="hierarchy"> Protocol Hierarchy</label>
+</fieldset><button class="primary">Check answer</button><p id="feedback" role="status"></p></form>
+</section>
+</main>
+<footer class="footer"><div class="wrap"><a href="https://www.wireshark.org/docs/wsug_html_chunked/ChStatEndpoints.html">Wireshark Endpoints guide</a><a href="https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html">Wireshark Conversations guide</a></div></footer>
+<script id="capture" type="application/json">[{"number": 1, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "TCP", "info": "51015 \u2192 21 [SYN] Seq=0 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51015, "dport": 21}, {"number": 2, "src": "192.0.2.20", "dst": "192.0.2.15", "proto": "TCP", "info": "21 \u2192 51015 [SYN, ACK] Seq=0 Ack=1 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 21, "dport": 51015}, {"number": 3, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "TCP", "info": "51015 \u2192 21 [ACK] Seq=1 Ack=1 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51015, "dport": 21}, {"number": 4, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "FTP", "info": "Request: NOOP", "size": 60, "transport": "tcp", "sport": 51015, "dport": 21}, {"number": 5, "src": "192.0.2.20", "dst": "192.0.2.15", "proto": "FTP", "info": "Response: 200 NOOP ok", "size": 67, "transport": "tcp", "sport": 21, "dport": 51015}, {"number": 6, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "TCP", "info": "51015 \u2192 21 [ACK] Seq=7 Ack=14 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51015, "dport": 21}, {"number": 7, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "TCP", "info": "51016 \u2192 80 [SYN] Seq=0 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51016, "dport": 80}, {"number": 8, "src": "192.0.2.20", "dst": "192.0.2.15", "proto": "TCP", "info": "80 \u2192 51016 [SYN, ACK] Seq=0 Ack=1 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 80, "dport": 51016}, {"number": 9, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "TCP", "info": "51016 \u2192 80 [ACK] Seq=1 Ack=1 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51016, "dport": 80}, {"number": 10, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "HTTP", "info": "GET /health HTTP/1.1 ", "size": 100, "transport": "tcp", "sport": 51016, "dport": 80}, {"number": 11, "src": "192.0.2.20", "dst": "192.0.2.15", "proto": "HTTP", "info": "HTTP/1.1 200 OK ", "size": 94, "transport": "tcp", "sport": 80, "dport": 51016}, {"number": 12, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "TCP", "info": "51016 \u2192 80 [ACK] Seq=47 Ack=41 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51016, "dport": 80}, {"number": 13, "src": "192.0.2.15", "dst": "192.0.2.20", "proto": "ICMP", "info": "Echo (ping) request  id=0x1774, seq=1/256, ttl=64", "size": 60, "transport": "icmp", "sport": 0, "dport": 0}, {"number": 14, "src": "192.0.2.20", "dst": "192.0.2.15", "proto": "ICMP", "info": "Echo (ping) reply    id=0x1774, seq=1/256, ttl=64 (request in 13)", "size": 60, "transport": "icmp", "sport": 0, "dport": 0}, {"number": 15, "src": "192.0.2.15", "dst": "192.0.2.53", "proto": "DNS", "info": "Standard query 0x5151 A server.example", "size": 74, "transport": "udp", "sport": 53015, "dport": 53}, {"number": 16, "src": "192.0.2.53", "dst": "192.0.2.15", "proto": "DNS", "info": "Standard query response 0x5151 A server.example A 192.0.2.20", "size": 90, "transport": "udp", "sport": 53, "dport": 53015}, {"number": 17, "src": "192.0.2.30", "dst": "192.0.2.20", "proto": "TCP", "info": "51030 \u2192 80 [SYN] Seq=0 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51030, "dport": 80}, {"number": 18, "src": "192.0.2.20", "dst": "192.0.2.30", "proto": "TCP", "info": "80 \u2192 51030 [SYN, ACK] Seq=0 Ack=1 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 80, "dport": 51030}, {"number": 19, "src": "192.0.2.30", "dst": "192.0.2.20", "proto": "TCP", "info": "51030 \u2192 80 [ACK] Seq=1 Ack=1 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51030, "dport": 80}, {"number": 20, "src": "192.0.2.30", "dst": "192.0.2.20", "proto": "HTTP", "info": "GET /status HTTP/1.1 ", "size": 100, "transport": "tcp", "sport": 51030, "dport": 80}, {"number": 21, "src": "192.0.2.20", "dst": "192.0.2.30", "proto": "HTTP", "info": "HTTP/1.1 200 OK ", "size": 94, "transport": "tcp", "sport": 80, "dport": 51030}, {"number": 22, "src": "192.0.2.30", "dst": "192.0.2.20", "proto": "TCP", "info": "51030 \u2192 80 [ACK] Seq=47 Ack=41 Win=8192 Len=0", "size": 60, "transport": "tcp", "sport": 51030, "dport": 80}]</script>
+<script>
+"use strict";
+const frames = JSON.parse(document.querySelector("#capture").textContent);
+const input = document.querySelector("#filter");
+const status = document.querySelector("#status");
+const columnList = document.querySelector("#columns");
+const rowList = document.querySelector("#rows");
+const viewButtons = document.querySelectorAll("[data-view]");
+const pair = "ip.addr == 192.0.2.15 && ip.addr == 192.0.2.20";
+const examples = {pair, tcp:pair + " && tcp", ftp:pair + " && ftp"};
+let matches = frames;
+let view = "endpoints";
+
+function groupedRows(packets, keyFor) {
+  const groups = new Map();
+  for (const packet of packets) {
+    for (const key of new Set(keyFor(packet))) {
+      const count = groups.get(key) ?? {packets:0,bytes:0};
+      count.packets += 1;
+      count.bytes += packet.size;
+      groups.set(key, count);
+    }
+  }
+  return [...groups].sort((a,b) => b[1].packets - a[1].packets || a[0].localeCompare(b[0]))
+    .map(([key, counts]) => [...key.split("|"), counts.packets, counts.bytes]);
+}
+
+const views = {
+  endpoints: {
+    title:"IPv4 endpoints",
+    columns:["IP address","Packets","Bytes"],
+    rows:packets => groupedRows(packets, packet => [packet.src,packet.dst])
+  },
+  conversations: {
+    title:"IPv4 conversations",
+    columns:["Address A","Address B","Packets","Bytes"],
+    rows:packets => groupedRows(packets, packet => [[packet.src,packet.dst].sort().join("|")])
+  },
+  packets: {
+    title:"Matching packets",
+    columns:["Frame","Source","Destination","Protocol","Info"],
+    rows:packets => packets.map(packet => [packet.number,packet.src,packet.dst,packet.proto,packet.info])
+  }
+};
+
+function render() {
+  const presentation = views[view];
+  document.querySelector("#caption").textContent = presentation.title;
+  columnList.replaceChildren();
+  const columnRow = columnList.insertRow();
+  for (const title of presentation.columns) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = title;
+    columnRow.append(cell);
+  }
+  rowList.replaceChildren();
+  const rows = presentation.rows(matches);
+  for (const values of rows) {
+    const row = rowList.insertRow();
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  if (!rows.length) {
+    const empty = rowList.insertRow().insertCell();
+    empty.colSpan = presentation.columns.length;
+    empty.textContent = "No matching packets.";
+  }
+  if (!input.hasAttribute("aria-invalid")) {
+    status.textContent = matches.length + " of " + frames.length + " frames match · " + rows.length + " rows in this view";
+  }
+}
+
+function parseTerm(term) {
+  if (term === "tcp") return packet => packet.transport === "tcp";
+  if (term === "ftp") return packet => packet.proto === "FTP";
+  const ip = /^ip\.addr\s*==\s*((?:\d{1,3}\.){3}\d{1,3})$/.exec(term)?.[1];
+  if (!ip || ip.split(".").some(octet => Number(octet) > 255 || String(Number(octet)) !== octet)) return null;
+  return packet => packet.src === ip || packet.dst === ip;
+}
+
+function applyFilter() {
+  const value = input.value.trim().toLowerCase();
+  const tests = value ? value.split("&&").map(term => parseTerm(term.trim())) : [];
+  if (tests.includes(null)) {
+    input.setAttribute("aria-invalid","true");
+    status.textContent = "Use ip.addr == an IPv4 address, tcp or ftp. Join terms with &&. Previous results are still displayed.";
+    return;
+  }
+  input.removeAttribute("aria-invalid");
+  matches = frames.filter(packet => tests.every(test => test(packet)));
+  render();
+}
+
+document.querySelector("#filter-form").addEventListener("submit", event => {
+  event.preventDefault();
+  applyFilter();
+});
+document.querySelector("#clear").addEventListener("click", () => {
+  input.value = "";
+  applyFilter();
+  input.focus();
+});
+for (const button of document.querySelectorAll("[data-rule]")) {
+  button.addEventListener("click", () => {
+    input.value = examples[button.dataset.rule];
+    applyFilter();
+  });
+}
+for (const button of viewButtons) {
+  button.addEventListener("click", () => {
+    view = button.dataset.view;
+    for (const choice of viewButtons) choice.setAttribute("aria-pressed", String(choice === button));
+    render();
+  });
+}
+document.querySelector("#quiz").addEventListener("submit", event => {
+  event.preventDefault();
+  const answer = new FormData(event.currentTarget).get("answer");
+  document.querySelector("#feedback").textContent = answer === "conversations"
+    ? "Correct. In IPv4 Conversations, each row groups the packets exchanged between two IP addresses."
+    : "Try again. Look for the view whose rows contain two IP addresses.";
+});
+render();
+</script>
+</body>
+</html>
